@@ -1,8 +1,8 @@
 -- Safe to run multiple times for these sample records.
-INSERT INTO users (id, name, email) VALUES
-    (1, 'Alex Rivera', 'alex@example.com'),
-    (2, 'Jordan Lee', 'jordan@example.com'),
-    (3, 'Taylor Morgan', 'taylor@example.com')
+INSERT INTO users (id, name, email, password) VALUES
+    (1, 'Alex Rivera', 'alex@example.com', 'password'),
+    (2, 'Jordan Lee', 'jordan@example.com', 'password'),
+    (3, 'Taylor Morgan', 'taylor@example.com', 'password')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO books (id, title, author, genre, description, price) VALUES
