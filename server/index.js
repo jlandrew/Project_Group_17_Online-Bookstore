@@ -71,7 +71,7 @@ app.get('/api/books/:id', async (req, res) => {
 
 app.get('/api/users', async (req, res) => {
   try {
-    const result = await pool.query('SELECT id, name, email, created_at FROM users ORDER BY id');
+    const result = await pool.query('SELECT id, name, email, password, created_at FROM users ORDER BY id');
     res.json(result.rows);
   } catch (error) {
     handleError(res, error);
@@ -87,6 +87,74 @@ app.get('/api/reviews', async (req, res) => {
       JOIN books b ON b.id = r.book_id ORDER BY r.id
     `);
     res.json(result.rows);
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({
+      error: 'Email and password are required'
+    });
+  }
+  try {
+    const result = await pool.query(
+      'SELECT id, name, email, password FROM users WHERE email = $1',
+      [email.trim()]
+    );
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        error: 'Invalid email or password'
+      });
+    }
+    const user = result.rows[0];
+    if (user.password !== password) {
+      return res.status(401).json({
+        error: 'Invalid email or password'
+      });
+    }
+    res.json({
+      message: 'Login successful',
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email
+      }
+    });
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  const { name, email, password } = req.body;
+  if (!name || !email || !password) {
+    return res.status(400).json({
+      error: 'Name, email, and password are required'
+    });
+  }
+  try {
+    const existingUser = await pool.query(
+      'SELECT id FROM users WHERE email = $1',
+      [email.trim()]
+    );
+    if (existingUser.rows.length > 0) {
+      return res.status(409).json({
+        error: 'An account with this email already exists'
+      });
+    }
+    const result = await pool.query(
+      `INSERT INTO users (name, email, password)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, email`,
+      [name.trim(), email.trim(), password]
+    );
+    res.status(201).json({
+      message: 'Registration successful',
+      user: result.rows[0]
+    });
   } catch (error) {
     handleError(res, error);
   }
